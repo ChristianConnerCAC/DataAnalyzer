@@ -5,6 +5,7 @@ import csv
 import windowPosition
 import time
 import guidance
+import copy
 
 # Sort allows the ascending and descending of the table.
 import sort
@@ -15,6 +16,9 @@ import TVnavi
 # Command Bar Rules
 import command
 import GV
+
+# Microservices
+import compareMicroservice
 #Rearrange to look nicer later
 #Displays the second screen called "Table View"
 #Geometry matches with DA.py
@@ -36,16 +40,91 @@ def tableView(tableStored, limiterRows, limiterColumns):
     positionGrid = windowPosition.createGrid(tableDisplay, tableDisplay)
     positionGrid.pack(side="bottom", anchor="e", padx=10, pady=5)
 
-    # Holds the table in its own section.
+     # Holds the table in its own section
     tableWhole = kin.Frame(csvDisplay)
     tableWhole.pack(anchor="w", pady=(50, 0))
 
-
-    #Treeview table display and fills the window.
-    # Height determines how many rows are seen.
-    # Tree headings displays both for treeview
     tableColrow = t.Treeview(tableWhole, show="tree headings", height=10)
     tableColrow.pack(anchor="nw")
+
+    # These help store for the Comparison Microservice.
+    compareMode = False
+    oldData = []
+    oldDisplay = None
+    oldTableColrow = None
+
+    # Turning comparison mode on and off
+    # For the Comparison Microservice.
+    def toggleCompare():
+        nonlocal compareMode, oldData, oldDisplay, oldTableColrow
+
+        if compareMode == False:
+            compareMode = True
+
+            # Makes a copy of the original table before the changes.
+            oldData = copy.deepcopy([colHeaders] + rowStarters)
+
+            # Changes the button to green.
+            compareButton.config(bg="green")
+
+            # Separate display for the original table.
+            oldDisplay = kin.Toplevel(tableDisplay)
+            oldDisplay.title("Original CSV Table")
+            oldDisplay.geometry("800x400")
+
+            # This allows it to track the current position of the table.
+            # Then places it on the left of the current table.
+            csvDisplay.update_idletasks()
+
+            currentX = csvDisplay.winfo_x()
+            currentY = csvDisplay.winfo_y()
+
+            # Creates the Treeview 
+            # Sets up the row number column
+            oldDisplay.geometry(f"800x400+{currentX - 800}+{currentY}")
+
+            oldTableColrow = t.Treeview(oldDisplay, show="tree headings", height=10)
+            oldTableColrow.pack(anchor="nw", pady=(50,0))
+
+            oldTableColrow.heading("#0", text="")
+            oldTableColrow.column("#0", width=40, stretch=False)
+
+            oldTableColrow["columns"] = list(range(len(oldData[0])))
+
+            columnNumber = 0
+            for each in oldData[0]:
+                oldTableColrow.heading(columnNumber, text=each)
+                oldTableColrow.column(columnNumber, width=75)
+                columnNumber = columnNumber + 1
+
+            rowNumber = 1
+            for each in oldData[1:]:
+                oldTableColrow.insert("", "end", text=rowNumber, values=each)
+                rowNumber = rowNumber + 1
+
+        else:
+            # When turned off,
+            # Comparison Mode.
+            compareMode = False
+            oldData = []
+
+            # Changes the button back to original color.
+            compareButton.config(bg="SystemButtonFace")
+
+            # Closes the original table window.
+            if oldDisplay:
+                oldDisplay.destroy()
+                oldDisplay = None
+                oldTableColrow = None
+
+    # Checks if the comparison microservice is running
+    # Then adds it below the table.
+    if compareMicroservice.checkMicroservice():
+        compareButton = kin.Button(tableWhole, text="", width=3, height=1, command=toggleCompare)
+        compareButton.pack(side="left", pady=5)
+
+        compareText = kin.Label(tableWhole, text="Compare")
+        compareText.pack(side="left", padx=5)
     
     # Adds for Editing
     # The row number column + width
@@ -260,8 +339,36 @@ def tableView(tableStored, limiterRows, limiterColumns):
         # Adds the rows to the table.
         # Allows for rows to have their own numbers to easily read
         for dataRows in rowStarters[startRow:endRow]:
-            tableColrow.insert("", "end", text=f"({startRow + 1})", values = dataRows[firColumn:endColumn])
+            tableColrow.insert("", "end", text=f"({startRow + 1})", values=dataRows[firColumn:endColumn])
             startRow = startRow + 1
+
+        # A check for original table for display
+        # Gets the headers from the selected columns
+        if oldTableColrow:
+            displayHeaders = oldData[0][firColumn:endColumn]
+
+            oldTableColrow["columns"] = listTable
+
+            startAt = 0
+
+            # Then adds the headers to the original table.
+            # Before adding it clears the old rows.
+            for each in displayHeaders:
+                oldTableColrow.heading(startAt, text=f"({startAt + firColumn + 1}) {each}")
+                oldTableColrow.column(startAt, width=75, minwidth=70)
+                startAt = startAt + 1
+
+            for displayed in oldTableColrow.get_children():
+                oldTableColrow.delete(displayed)
+
+            # Gets the Start and End rows for the select page.
+            startRow = firPage * limiterRows
+            endRow = startRow + limiterRows
+
+            # Then adds the original rows for the sam page and columns.
+            for dataRows in oldData[1:][startRow:endRow]:
+                oldTableColrow.insert("","end", text=f"({startRow + 1})", values=dataRows[firColumn:endColumn])
+                startRow = startRow + 1
 
     # Sorting direction for columns
     sortedDirection = {}
