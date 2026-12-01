@@ -31,7 +31,7 @@ def tableView(tableStored, limiterRows, limiterColumns):
     # Creates another window to fix an issue I couldn't solve.
     csvDisplay = kin.Toplevel(tableDisplay)
     csvDisplay.title("CSV Table")
-    csvDisplay.geometry("800x400")
+    csvDisplay.geometry("900x600")
 
     # The location of the grids for CSV and in Table
     positionGrid = windowPosition.createGrid(csvDisplay, csvDisplay)
@@ -49,7 +49,7 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
     # These help store for the Comparison Microservice.
     compareMode = False
-    oldData = []
+    oldData = None
     oldDisplay = None
     oldTableColrow = None
 
@@ -62,7 +62,8 @@ def tableView(tableStored, limiterRows, limiterColumns):
             compareMode = True
 
             # Makes a copy of the original table before the changes.
-            oldData = copy.deepcopy([colHeaders] + rowStarters)
+            if oldData == None:
+                oldData = copy.deepcopy([colHeaders] + rowStarters)
 
             # Changes the button to green.
             compareButton.config(bg="green")
@@ -101,12 +102,13 @@ def tableView(tableStored, limiterRows, limiterColumns):
             for each in oldData[1:]:
                 oldTableColrow.insert("", "end", text=rowNumber, values=each)
                 rowNumber = rowNumber + 1
+            refreshContents()
 
         else:
             # When turned off,
             # Comparison Mode.
             compareMode = False
-            oldData = []
+            refreshContents()
 
             # Changes the button back to original color.
             compareButton.config(bg="SystemButtonFace")
@@ -305,6 +307,13 @@ def tableView(tableStored, limiterRows, limiterColumns):
     def refreshContents():
         displayHeaders = colHeaders[firColumn:endColumn]
 
+        added = []
+        removed = []
+        edited = []
+
+        if compareMode == True:
+            added, removed, edited = compareMicroservice.compareTables(oldData, [colHeaders] + rowStarters)
+
         # Number of columns into a list.
         numColumns = limiterColumns
         amtColumns = range(numColumns)
@@ -312,6 +321,20 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
         # Sets them into a table
         tableColrow["columns"] = listTable
+
+        addedColumns = []
+
+        if compareMode == True:
+            for add in added:
+                if add[0] == "column":
+                    addedColumns.append(add[1])
+
+        removedColumns = []
+
+        if compareMode == True:
+            for remove in removed:
+                if remove[0] == "column":
+                    removedColumns.append(remove[1])
 
         # Starts at 0
         # Displays columns heading and width
@@ -326,7 +349,11 @@ def tableView(tableStored, limiterRows, limiterColumns):
                     sortText = " (Des)"
             else:
                 sortText = ""
-            tableColrow.heading(startAt, text=f"({startAt + firColumn + 1}) {each}{sortText}", command = lambda a=firColumn + startAt: sortedCols(a))
+
+            if firColumn + startAt in addedColumns:
+                tableColrow.heading(startAt, text=f"({startAt + firColumn + 1}) {each} [G]{sortText}", command = lambda a=firColumn + startAt: sortedCols(a))
+            else:
+                tableColrow.heading(startAt, text=f"({startAt + firColumn + 1}) {each}{sortText}", command = lambda a=firColumn + startAt: sortedCols(a))
             tableColrow.column(startAt, width=75, minwidth=70)
             startAt = startAt + 1
 
@@ -336,11 +363,28 @@ def tableView(tableStored, limiterRows, limiterColumns):
         startRow = firPage * limiterRows
         endRow = startRow + limiterRows
 
+
         # Adds the rows to the table.
         # Allows for rows to have their own numbers to easily read
         for dataRows in rowStarters[startRow:endRow]:
-            tableColrow.insert("", "end", text=f"({startRow + 1})", values=dataRows[firColumn:endColumn])
+
+            displayValues = dataRows[firColumn:endColumn]
+
+            if compareMode == True:
+                for column in addedColumns:
+                    if column >= firColumn and column < endColumn:
+                        displayValues[column - firColumn] = str(displayValues[column - firColumn]) + " [G]"
+
+            rowItem = tableColrow.insert("", "end", text=f"({startRow + 1})", values=displayValues)
+
+            if compareMode == True:
+                for add in added:
+                    if add[0] == "row" and add[1] == startRow + 1:
+                        tableColrow.item(rowItem, tags=("added",))
+
             startRow = startRow + 1
+
+        tableColrow.tag_configure("added", background="lightgreen")
 
         # A check for original table for display
         # Gets the headers from the selected columns
@@ -367,8 +411,24 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
             # Then adds the original rows for the sam page and columns.
             for dataRows in oldData[1:][startRow:endRow]:
-                oldTableColrow.insert("","end", text=f"({startRow + 1})", values=dataRows[firColumn:endColumn])
+
+                displayValues = dataRows[firColumn:endColumn]
+
+                if compareMode == True:
+                    for column in removedColumns:
+                        if column >= firColumn and column < endColumn:
+                            displayValues[column - firColumn] = str(displayValues[column - firColumn]) + " [R]"
+
+                rowItem = oldTableColrow.insert("","end", text=f"({startRow + 1})", values=displayValues)
+
+                if compareMode == True:
+                    for remove in removed:
+                        if remove[0] == "row" and remove[1] == startRow + 1:
+                            oldTableColrow.item(rowItem, tags=("removed",))
+
                 startRow = startRow + 1
+
+            oldTableColrow.tag_configure("removed", background="lightcoral")
 
     # Sorting direction for columns
     sortedDirection = {}
