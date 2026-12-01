@@ -80,6 +80,7 @@ insideNotif = kin.Label(
 )
 insideNotif.pack(side="left", padx=5, expand=True)
 
+# The window positioning grid in the center.
 positionGrid = windowPosition.createGrid(mainDisplay, mainDisplay)
 positionGrid.place(relx=0.5, rely=0.45, anchor="center")
 

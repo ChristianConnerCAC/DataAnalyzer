@@ -1,5 +1,6 @@
 import tkinter as kin
 
+# Creates the grid for the window positions.
 def createGrid(display, window):
     positionGrid = kin.Frame(display)
 
@@ -32,6 +33,7 @@ def createGrid(display, window):
 
     return positionGrid
 
+# Window positioning for fixed positions
 def screenPosition(window, position):
     screenWidth = window.winfo_screenwidth()
     screenHeight = window.winfo_screenheight() - 70

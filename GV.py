@@ -102,16 +102,40 @@ def graphView(display, rowStarters, colHeaders):
     #First row section and position in the first column.
     firstRow = kin.Frame(rowLines)
     firstRow.grid(row=0, column=0, padx=10,pady=3, sticky="W")
-     
+
+    colorButton = kin.Button(firstRow, text="[-]", font=("Courier New", 12), command=lambda: changeColor(0))
+    colorButton.pack(side="left", padx=5)
+
     # Creates the row selection labels.
     rowLabel = kin.Entry(firstRow, width=12, font=("Courier New", 14))
     rowLabel.insert(0, "Line 1:")
     rowLabel.pack(side="left", padx=5)
 
+    # Makes blue the default line so they start with a color.
+    lineColors = ["blue"]
+
+    # Allows pressing "Enter" key to save
     def saveName(selected):
         rowLabel.master.focus_set()
     rowLabel.bind("<Return>", saveName)
 
+    # Window that displays the colors
+    def changeColor(index):
+        colorWindow = kin.Toplevel(graphDisplay)
+        colorWindow.title("Line Color")
+        colorWindow.geometry("250x200")
+
+        # All the colors in that display to be chosen.
+        colors = ["blue", "red", "green", "orange", "purple", "black", "pink", "brown", "cyan", "gold", "magenta", "navy", "lime", "coral", "gray"]
+        for color in colors:
+            colorButton = kin.Button(colorWindow, text=color.capitalize(), width=12, command=lambda selectedColor=color: selectColor(index, selectedColor, colorWindow))
+            colorButton.pack(pady=3)
+
+    # Updates the graph for the chosen color.
+    def selectColor(index, selectedColor, colorWindow):
+        lineColors[index] = selectedColor
+        colorWindow.destroy()
+        updateGraph()
     # Draws the selected row as a line graph.
     # Removes the previous graph line
     # Gets from the dropdown
@@ -135,14 +159,13 @@ def graphView(display, rowStarters, colHeaders):
                 points.append((xPosition, yPosition))
 
             for x in range(len(points) - 1):
-                graphCanvas.create_line(points[x][0], points[x][1], points[x + 1][0], points[x + 1][1], fill="blue", width=2, tags="graphLine")
+                graphCanvas.create_line(points[x][0], points[x][1], points[x + 1][0], points[x + 1][1], fill=lineColors[rowIndex], width=2, tags="graphLine")
 
     rowSelections = []
 
     # Creates the dropdown menu for selecting a row.
     rowOptions = kin.StringVar()
     rowOptions.set("Select Row")
-
     rowSelections.append(rowOptions)
 
     rowMenu = kin.OptionMenu(firstRow, rowOptions, *range(1, len(rowStarters) +1), command=lambda selected: updateGraph())
@@ -154,24 +177,36 @@ def graphView(display, rowStarters, colHeaders):
 
     # Adds another row selection from dropdown when the user clicks "+"
     def addRow():
+
+        # Sets an amount of rows that can be done.
         if rowCount[0] < 10:
             newRow = kin.StringVar()
             newRow.set("Select Row")
 
             rowSelections.append(newRow)
+            lineColors.append("blue")
 
+            # This gives the positioning.
             column = (rowCount[0]) // 5
             row = (rowCount[0]) % 5
 
+            # Holds the frame for the selection menu
+            # Then creates the button "[-]"
+            # Then a graph entry for graph line label.
             newLine = kin.Frame(rowLines)
             newLine.grid(row=row, column=column, padx=10, pady=3, sticky="w")
+
+            newColorButton = kin.Button(newLine, text="[-]", font=("Courier New", 12), command=lambda index=rowCount[0]: changeColor(index))
+            newColorButton.pack(side="left", padx=5)
 
             newLabel = kin.Entry(newLine, width=12, font=("Courier New", 14))
             newLabel.insert(0, "Line " + str(rowCount[0] + 1) + ":")
             newLabel.pack(side="left", padx=5)
 
+
             newLabel.bind("<Return>", lambda selected: newLine.focus_set())
 
+            # Creates the dropdown menu for table row to graph.
             newMenu = kin.OptionMenu(newLine, newRow, *range(1, len(rowStarters) + 1), command=lambda selected: updateGraph())
             newMenu.pack(side="left",padx=5)
 
