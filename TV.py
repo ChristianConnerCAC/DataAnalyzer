@@ -19,6 +19,7 @@ import GV
 
 # Microservices
 import compareMicroservice
+import symbolMicroservice
 #Rearrange to look nicer later
 #Displays the second screen called "Table View"
 #Geometry matches with DA.py
@@ -46,6 +47,48 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
     tableColrow = t.Treeview(tableWhole, show="tree headings", height=10)
     tableColrow.pack(anchor="nw")
+
+    #Symbol Reformatter Microservice control
+    symbolFrame = kin.Frame(tableWhole)
+    symbolFrame.pack(anchor="e", pady=5)
+
+    # Confirms the symbol being used on a row or column.
+    def confirmSymbol():
+        nonlocal colHeaders, rowStarters
+
+        # Row and Column and the symbol
+        rowCol = rowColEntry.get()
+        symbol = symbolDropdown.get()
+
+        # Test to make sure its getting the right symbol
+        # Debugging
+        print("Confirm:", symbol)
+
+        tableData = [colHeaders] + rowStarters
+
+        # Sends the information to the microservice.
+        newTable = symbolMicroservice.reformatTables(tableData,rowCol,symbol)
+
+        # Refreshes the contents of the table to match.
+        colHeaders = newTable[0]
+        rowStarters = newTable[1:]
+        refreshContents()
+
+    # Checks if the microservice is running.
+    if symbolMicroservice.checkMicroservice():
+
+        # Allows entry for row or columns.
+        rowColEntry = kin.Entry(symbolFrame, width=9)
+        rowColEntry.pack(side="left", padx=6)
+
+        # Locks symbol drop down
+        symbolDropdown = t.Combobox(symbolFrame, values=["$", "%"], width=5, state="readonly")
+        symbolDropdown.current(0)
+        symbolDropdown.pack(side="left", padx=5)
+
+        symbolButton = kin.Button(symbolFrame, text="Confirm Application", command=confirmSymbol)
+        symbolButton.pack(side="left", padx=5)
+
 
     # These help store for the Comparison Microservice.
     compareMode = False
