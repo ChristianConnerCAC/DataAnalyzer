@@ -322,15 +322,19 @@ def tableView(tableStored, limiterRows, limiterColumns):
         # Sets them into a table
         tableColrow["columns"] = listTable
 
+        # Added column storage.
         addedColumns = []
 
+        # A added column check.
         if compareMode == True:
             for add in added:
                 if add[0] == "column":
                     addedColumns.append(add[1])
 
+        # Removed column storage.
         removedColumns = []
 
+        # A removed column check.
         if compareMode == True:
             for remove in removed:
                 if remove[0] == "column":
@@ -350,6 +354,7 @@ def tableView(tableStored, limiterRows, limiterColumns):
             else:
                 sortText = ""
 
+            # Checks if a column was added if so add [G]
             if firColumn + startAt in addedColumns:
                 tableColrow.heading(startAt, text=f"({startAt + firColumn + 1}) {each} [G]{sortText}", command = lambda a=firColumn + startAt: sortedCols(a))
             else:
@@ -365,25 +370,31 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
 
         # Adds the rows to the table.
-        # Allows for rows to have their own numbers to easily read
+        # Allows for rows to have their own numbers to easily read.
         for dataRows in rowStarters[startRow:endRow]:
 
+            # Grabs all the values for the columns.
             displayValues = dataRows[firColumn:endColumn]
 
+            # Checks for added columns.
             if compareMode == True:
                 for column in addedColumns:
                     if column >= firColumn and column < endColumn:
                         displayValues[column - firColumn] = str(displayValues[column - firColumn]) + " [G]"
 
+            # Adds the row to the table.
             rowItem = tableColrow.insert("", "end", text=f"({startRow + 1})", values=displayValues)
 
+            # Checks if the row was added.
             if compareMode == True:
                 for add in added:
                     if add[0] == "row" and add[1] == startRow + 1:
                         tableColrow.item(rowItem, tags=("added",))
 
+            # Continues to move to the next row
             startRow = startRow + 1
 
+        # Highlight the new rows as green.
         tableColrow.tag_configure("added", background="lightgreen")
 
         # A check for original table for display
@@ -414,20 +425,25 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
                 displayValues = dataRows[firColumn:endColumn]
 
+                # Checks for removed columns.
                 if compareMode == True:
                     for column in removedColumns:
                         if column >= firColumn and column < endColumn:
                             displayValues[column - firColumn] = str(displayValues[column - firColumn]) + " [R]"
 
+                # Adds the original row to the table.
                 rowItem = oldTableColrow.insert("","end", text=f"({startRow + 1})", values=displayValues)
 
+                # Checks if the row was removed.
                 if compareMode == True:
                     for remove in removed:
                         if remove[0] == "row" and remove[1] == startRow + 1:
                             oldTableColrow.item(rowItem, tags=("removed",))
 
+                # Continues checking.
                 startRow = startRow + 1
 
+            # Removed rows turn red.
             oldTableColrow.tag_configure("removed", background="lightcoral")
 
     # Sorting direction for columns
