@@ -1,6 +1,7 @@
 import tkinter as kin
 from tkinter import ttk as t
 from tkinter import filedialog
+
 import csv
 import windowPosition
 import time
@@ -20,6 +21,8 @@ import GV
 # Microservices
 import compareMicroservice
 import symbolMicroservice
+import communications
+import noteMicroservice
 #Rearrange to look nicer later
 #Displays the second screen called "Table View"
 #Geometry matches with DA.py
@@ -47,6 +50,93 @@ def tableView(tableStored, limiterRows, limiterColumns):
 
     tableColrow = t.Treeview(tableWhole, show="tree headings", height=10)
     tableColrow.pack(anchor="nw")
+
+    noteFrame = kin.Frame(tableWhole)
+    noteFrame.pack(anchor="w", pady=5)
+
+    notesText = kin.Text(noteFrame, width=50, height=5)
+    notesText.pack(side="left", padx=5)
+
+    notesText.pack_forget()
+
+    def toggleNotes():
+        # Does a check if notes are displayed.
+        # Hides the buttons
+        if notesText.winfo_ismapped():
+            notesText.pack_forget()
+            saveButton.pack_forget()
+        else:
+            # If saved note gets it.
+            savedNote = noteMicroservice.sendNote("data", "DataAnalyzer", "")
+            
+            # Gets the note box and loads saved.
+            notesText.pack(side="left", padx=5)
+            notesText.delete("1.0", "end")
+            notesText.insert("1.0", savedNote)
+            saveButton.pack(side="left", padx=5)
+
+    notesButton = kin.Button(noteFrame, text="Notes", command=toggleNotes)
+    notesButton.pack(side="left", padx=5)
+
+    def saveNote():
+        currentNote = notesText.get("1.0", "end-1c")
+        noteMicroservice.sendNote("data", "DataAnalyzer", currentNote)
+
+    saveButton = kin.Button(noteFrame, text="Save Note", command=saveNote)
+    saveButton.pack(side="left", padx=5)
+    saveButton.pack_forget()
+
+    statsFrame = kin.Frame(tableWhole)
+    statsFrame.pack(anchor="w", pady=5)
+
+    # Small Microservice labels
+    meanLabel = kin.Label(statsFrame, text="Mean: ")
+    meanLabel.pack(side="left", padx=5)
+
+    # Label for median
+    medianLabel = kin.Label(statsFrame, text="Median: ")
+    medianLabel.pack(side="left", padx=5)
+
+    # Label for mode
+    modeLabel = kin.Label(statsFrame, text="Mode: ")
+    modeLabel.pack(side="left", padx=5)
+
+    # Label for min
+    minLabel = kin.Label(statsFrame, text="Min: ")
+    minLabel.pack(side="left", padx=5)
+
+    # Label for max
+    maxLabel = kin.Label(statsFrame, text="Max: ")
+    maxLabel.pack(side="left", padx=5)
+
+    # Label for Uniques
+    uniqueLabel = kin.Label(statsFrame, text="Unique: ")
+    uniqueLabel.pack(side="left", padx=5)
+
+    statsEntry = kin.Entry(statsFrame, width=5)
+    statsEntry.pack(side="left", padx=5)
+
+    def confirmStats():
+        # Grabs the row number that is entered.
+        # Then does a valid row check.
+        rowNumber = int(statsEntry.get())
+        if rowNumber < 1 or rowNumber > len(rowStarters):
+            return
+
+        #Sends the information to the Statistics Microservice.
+        selected = communications.communicationsOut(rowStarters[rowNumber - 1])
+
+        # Refreshes the contents and calculations.
+        meanLabel.config(text=f"Mean: {selected['mean']}")
+        medianLabel.config(text=f"Median: {selected['median']}")
+        modeLabel.config(text=f"Mode: {selected['mode']}")
+        minLabel.config(text=f"Min: {selected['min']}")
+        maxLabel.config(text=f"Max: {selected['max']}")
+        uniqueLabel.config(text=f"Unique: {selected['unique']}")
+
+    statsButton = kin.Button(statsFrame, text="Confirm", command=confirmStats)
+    statsButton.pack(side="left", padx=5)
+
 
     #Symbol Reformatter Microservice control
     symbolFrame = kin.Frame(tableWhole)

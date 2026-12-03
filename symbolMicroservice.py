@@ -6,8 +6,8 @@ import zmq
 # Every 1000 = 1 second
 context = zmq.Context()
 socket = context.socket(zmq.REQ)
-socket.setsockopt(zmq.RCVTIMEO, 1000)
-socket.connect("tcp://localhost:5558")
+socket.setsockopt(zmq.RCVTIMEO, 200)
+socket.connect("tcp://localhost:5560")
 
 # We want to check if the microservice is running
 # Sends the check to the microservice.
@@ -31,8 +31,8 @@ def checkMicroservice():
         socket.close()
 
         socket = context.socket(zmq.REQ)
-        socket.setsockopt(zmq.RCVTIMEO, 1000)
-        socket.connect("tcp://localhost:5558")
+        socket.setsockopt(zmq.RCVTIMEO, 200)
+        socket.connect("tcp://localhost:5560")
 
         return False
 
